@@ -1,0 +1,21 @@
+---
+- name: Déploiement de l'infrastructure DIRISI
+  hosts: all
+  become: yes
+  tasks:
+    - name: Installation de Docker
+      apt:
+        name: docker.io
+        state: present
+        update_cache: yes
+
+    - name: Installation de Docker Compose
+      get_url:
+        url: https://github.com/docker/compose/releases/download/1.29.2/docker-compose-Linux-x86_64
+        dest: /usr/local/bin/docker-compose
+        mode: '0755'
+
+    - name: Lancement des conteneurs
+      command: docker-compose up -d
+      args:
+        chdir: /path/to/dirisi-ia

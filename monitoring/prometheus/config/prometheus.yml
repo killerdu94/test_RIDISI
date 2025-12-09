@@ -1,0 +1,8 @@
+scrape_configs:
+  - job_name: 'elasticsearch'
+    static_configs:
+      - targets: ['elasticsearch-host:9200']
+  - job_name: 'splunk'
+    static_configs:
+      - targets: ['splunk-host:8089']
+

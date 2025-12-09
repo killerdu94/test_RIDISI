@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carte Interactive - Localisation des Menaces</title>
+
+    <!-- Feuilles de style Leaflet et MarkerCluster -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+
+    <!-- Style personnalisé -->
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+        #map {
+            height: 100vh;
+            width: 100%;
+        }
+        #legend, .filter-panel {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 1000;
+        }
+        #legend {
+            bottom: 20px;
+            right: 20px;
+        }
+        .filter-panel {
+            top: 20px;
+            right: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Carte -->
+    <div id="map"></div>
+
+    <!-- Légende -->
+    <div id="legend">
+        <h4>Légende</h4>
+        <p><span style="color: red;">●</span> Critique</p>
+        <p><span style="color: orange;">●</span> Élevé</p>
+        <p><span style="color: yellow;">●</span> Moyen</p>
+        <p><span style="color: green;">●</span> Faible</p>
+    </div>
+
+    <!-- Panneau de filtrage -->
+    <div class="filter-panel">
+        <h4>Filtres</h4>
+        <select id="severity-filter">
+            <option value="all">Tous les niveaux</option>
+            <option value="critical">Critique</option>
+            <option value="high">Élevé</option>
+            <option value="medium">Moyen</option>
+            <option value="low">Faible</option>
+        </select>
+        <select id="type-filter">
+            <option value="all">Tous les types</option>
+            <option value="cyberattack">Cyberattaque</option>
+            <option value="outage">Panne</option>
+            <option value="suspicious_activity">Activité suspecte</option>
+        </select>
+    </div>
+
+    <!-- Bibliothèques JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+
+    <!-- Script principal -->
+    <script>
+        // Initialisation de la carte
+        const map = L.map('map').setView([46.6, 1.88], 6);
+
+        // Couche OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Groupe de marqueurs avec clustering
+        const markers = L.markerClusterGroup();
+        map.addLayer(markers);
+
+        // Données simulées
+        const events = [
+            { id: 1, lat: 48.8566, lng: 2.3522, type: "cyberattack", severity: "critical", description: "Attaque DDoS détectée", timestamp: "2025-09-12T14:30:00Z" },
+            { id: 2, lat: 43.6119, lng: 1.4634, type: "outage", severity: "high", description: "Panne serveur critique", timestamp: "2025-09-12T13:45:00Z" },
+            { id: 3, lat: 45.7640, lng: 4.8357, type: "suspicious_activity", severity: "medium", description: "Activité suspecte détectée", timestamp: "2025-09-12T12:15:00Z" },
+            { id: 4, lat: 43.2965, lng: 5.3698, type: "cyberattack", severity: "low", description: "Connexion suspecte bloquée", timestamp: "2025-09-12T11:20:00Z" }
+        ];
+
+        // Icônes personnalisées selon la gravité
+        function getIcon(severity) {
+            const iconUrls = {
+                critical: 'red',
+                high: 'orange',
+                medium: 'yellow',
+                low: 'green'
+            };
+            return L.icon({
+                iconUrl: `https://cdn.rawgit.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${iconUrls[severity]}.png`,
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34]
+            });
+        }
+
+        // Ajout d’un marqueur
+        function addMarker(event) {
+            const marker = L.marker([event.lat, event.lng], {
+                icon: getIcon(event.severity)
+            }).bindPopup(`
+                <strong>${event.type}</strong><br>
+                Gravité : ${event.severity}<br>
+                ${event.description}<br>
+                <em>${new Date(event.timestamp).toLocaleString()}</em>
+            `);
+            markers.addLayer(marker);
+        }
+
+        // Ajout initial
+        events.forEach(addMarker);
+
+        // Filtrage dynamique
+        function filterMarkers() {
+            const severity = document.getElementById('severity-filter').value;
+            const type = document.getElementById('type-filter').value;
+
+            markers.clearLayers();
+
+            events.forEach(event => {
+                if (
+                    (severity === 'all' || event.severity === severity) &&
+                    (type === 'all' || event.type === type)
+                ) {
+                    addMarker(event);
+                }
+            });
+        }
+
+        // Événements sur les filtres
+        document.getElementById('severity-filter').addEventListener('change', filterMarkers);
+        document.getElementById('type-filter').addEventListener('change', filterMarkers);
+
+        // Simulation d’événements en temps réel
+        setInterval(() => {
+            const newEvent = {
+                id: Date.now(),
+                lat: 45 + Math.random() * 5,
+                lng: 1 + Math.random() * 5,
+                type: ["cyberattack", "outage", "suspicious_activity"][Math.floor(Math.random() * 3)],
+                severity: ["critical", "high", "medium", "low"][Math.floor(Math.random() * 4)],
+                description: "Événement simulé",
+                timestamp: new Date().toISOString()
+            };
+            events.push(newEvent);
+            addMarker(newEvent);
+        }, 10000);
+    </script>
+</body>
+</html>

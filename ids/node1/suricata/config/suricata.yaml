@@ -1,0 +1,27 @@
+%YAML 1.1
+---
+
+# Configuration de base pour Suricata
+default-rule-path: /var/lib/suricata/rules
+rule-files:
+  - suricata.rules
+
+# Interface réseau à surveiller
+af-packet:
+  - interface: eth0
+
+# Journalisation
+logging:
+  default-log-dir: /var/log/suricata/
+  outputs:
+    - fast:
+        enabled: yes
+        filename: fast.log
+    - eve-log:
+        enabled: yes
+        filename: eve.json
+        types:
+          - alert
+          - http
+          - dns
+          - tls

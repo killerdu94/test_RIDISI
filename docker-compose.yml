@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # Elasticsearch
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.12.0
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+    ports:
+      - "9200:9200"
+    volumes:
+      - ./elk/node1/elasticsearch/config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
+    networks:
+      - dirisi_network
+
+  # Logstash
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.12.0
+    container_name: logstash
+    volumes:
+      - ./elk/node1/logstash/config/logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+    ports:
+      - "5000:5000"
+    networks:
+      - dirisi_network
+    depends_on:
+      - elasticsearch
+
+  # Kibana
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.12.0
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    volumes:
+      - ./elk/node1/kibana/config/kibana.yml:/usr/share/kibana/config/kibana.yml
+    networks:
+      - dirisi_network
+    depends_on:
+      - elasticsearch
+
+  # Splunk
+  splunk:
+    image: splunk/splunk:latest
+    container_name: splunk
+    environment:
+      - SPLUNK_START_ARGS=--accept-license
+      - SPLUNK_PASSWORD=Chang3M3!
+    ports:
+      - "8000:8000"
+      - "8088:8088"
+    volumes:
+      - ./splunk/server/config/user-seed.conf:/opt/splunk/etc/system/local/user-seed.conf
+    networks:
+      - dirisi_network
+
+  # Suricata
+  suricata:
+    image: jasonish/suricata:latest
+    container_name: suricata
+    volumes:
+      - ./ids/node1/suricata/config/suricata.yaml:/etc/suricata/suricata.yaml
+      - ./ids/node1/suricata/rules:/var/lib/suricata/rules
+    networks:
+      - dirisi_network
+    cap_add:
+      - NET_ADMIN
+
+  # Nginx
+  nginx:
+    image: nginx:latest
+    container_name: nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/config/nginx.conf:/etc/nginx/nginx.conf
+    networks:
+      - dirisi_network
+    depends_on:
+      - elasticsearch
+      - kibana
+      - splunk
+
+networks:
+  dirisi_network:
+    driver: bridge
